@@ -13,7 +13,260 @@ Color semantics:
 
  */
 
-heuristic: O "./oracle.py"
+// Resolve observed actions before following a session premise.
+tactic: state
+presort: S
+prio:
+    regex "^SymmetricRatchet"
+prio:
+    regex "^SessionSecrets"
+prio:
+    regex "^SessionInfo"
+prio:
+    regex "^Session\("
+
+// Start at the event named by the guard, then follow the session that supplied it.
+tactic: session
+presort: S
+prio:
+    regex "last"
+prio:
+    regex "@ #t$"
+prio:
+    regex "Session\(.+▶. #t$"
+
+// Resolve order and direction before expanding the ratchet.
+tactic: ratchet
+presort: S
+prio:
+    regex "last"
+prio:
+    regex "⊏"
+prio:
+    regex "MessageSent|MessageReceived"
+prio:
+    regex "SymmetricRatchet"
+prio:
+    regex "KeysUsed"
+prio:
+    regex "splitEqs"
+prio:
+    regex "Session\("
+
+// Resolve the receiver event and identities. Try the initial session and concrete counters first.
+tactic: witness
+presort: S
+prio:
+    regex "^DecapKemSS\("
+prio:
+    regex "^PublicKeyRatchetNewReceiver\("
+prio:
+    regex "^MessageReceived\("
+prio:
+    regex "^!KU\( ~"
+prio:
+    regex "^!IdentityKey"
+prio:
+    regex "(%1.*∥|∥.*SessionInfo)"
+prio:
+    regex "^!KU\( sign\("
+prio:
+    regex "^Session\( [^,]+, [(]?%1"
+prio:
+    regex "^!KU\( Just\("
+prio:
+    regex "^!KU\( senc\("
+prio:
+    regex "^!KU\( hkdf\("
+deprio:
+    regex "^Session\("
+
+// Start at the observations and resolve alternatives before following the later session.
+tactic: ordered
+presort: S
+prio:
+    regex "^!KU\( prefix"
+prio:
+    regex "^(SessionSecrets|MessageReceived|ECDHKeyGen)"
+prio:
+    regex "^(KeysUsed|PublicKeyRatchet)"
+prio:
+    regex "^SessionInfo"
+prio:
+    regex "∥"
+prio:
+    regex "^Session\(.+▶. #t2$"
+prio:
+    regex "^Session\("
+
+// Split the root derivation before opening another session.
+tactic: publicOrigin
+presort: S
+prio:
+    regex "last"
+prio:
+    regex "∥"
+prio:
+    regex "⊏"
+prio:
+    regex "^KeysUsed.+@ #t[12]?$"
+prio:
+    regex "^SessionInfo.+@ #t[12]?$"
+prio:
+    regex "^PublicKeyRatchet\("
+prio:
+    regex "^Session\(.+▶. #t[12]?$"
+prio:
+    regex "^Session\("
+
+// Resolve authentication before descending through the session history.
+tactic: signed
+presort: S
+prio:
+    regex "^MessageReceived"
+prio:
+    regex "^SessionSecrets"
+prio:
+    regex "^!KU\( ~idKey"
+prio:
+    regex "^IDSQuery"
+prio:
+    regex "^SessionInfo\( .+, %1,"
+prio:
+    regex "^!KU\( sign\(.*~idKey"
+prio:
+    regex "^SessionStart\("
+deprio:
+    regex "^Session\("
+
+// Handle invariant alternatives before expanding the send or session.
+tactic: match
+presort: S
+prio:
+    regex "∥"
+prio:
+    regex "^MessageSent"
+prio:
+    regex "^SessionInfo"
+
+tactic: keys
+presort: S
+prio:
+    regex "^!KU\( ~"
+prio:
+    regex "^!Kem"
+prio:
+    regex "^NewKemSS"
+prio:
+    regex "^Kem.*Gen"
+prio:
+    regex "∥"
+deprio:
+    regex "^Session\("
+
+tactic: known
+presort: S
+prio:
+    regex "^!KU\( prefix"
+prio:
+    regex "^!KU\( suffix"
+prio:
+    regex "^!KU\( hkdf"
+prio:
+    regex "^RevealChainKey"
+
+tactic: reasons
+presort: S
+prio:
+    regex "∥"
+prio:
+    regex "^Reveal"
+prio:
+    regex "^!ChainKey"
+prio:
+    regex "^!MessageKey"
+prio:
+    regex "^SessionInfo"
+prio:
+    regex "^KeysUsed"
+prio:
+    regex "^!KU\( prefix"
+prio:
+    regex "^!KU\( suffix"
+prio:
+    regex "^!KU\( hkdf"
+deprio:
+    regex "^Session\("
+
+tactic: publicInput
+presort: S
+prio:
+    regex "^!KU\( hkdf\(.*\^"
+prio:
+    regex "^!KU\( ~"
+prio:
+    regex "^!KU\( sign"
+prio:
+    regex "^!KU\( "
+prio:
+    regex "^!IdentityKey"
+prio:
+    regex "∥"
+deprio:
+    regex "^Session\("
+
+tactic: shared
+presort: S
+prio:
+    regex "^MessageSent.*@ #t1$"
+prio:
+    regex "^KeysUsed.*@ #t1$"
+prio:
+    regex "^!KU\( ~"
+prio:
+    regex "^!ECDH"
+prio:
+    regex "^!KU\( 'g'\^\(~.*\*~"
+prio:
+    regex "^ECDHPreKeyGen"
+prio:
+    regex "^ECDHKeyGen"
+prio:
+    regex "∥"
+deprio:
+    regex "^Session\("
+
+tactic: salt
+presort: S
+prio:
+    regex "^!KU\( encap"
+prio:
+    regex "^!KU\( .+encap"
+prio:
+    regex "^!KU\( ~"
+prio:
+    regex "^!KU\( sign"
+prio:
+    regex "∥"
+deprio:
+    regex "^Session\("
+
+tactic: clear
+presort: S
+prio:
+    regex "^MessageSent"
+prio:
+    regex "^SessionSecrets"
+prio:
+    regex "^K\("
+prio:
+    regex "^!KU\( ~msg"
+prio:
+    regex "^!KU\( ~"
+prio:
+    regex "∥"
+deprio:
+    regex "^Session\("
 
 restriction Eq:
   "All a b #t. Eq(a, b) @ #t ==> a = b"
@@ -118,7 +371,7 @@ rule ChainKeyLeak[color=#FF6961]:
     , RevealChainKey($A, ck) ]->
   [ Out(ck) ]
 
-lemma Auto_ChainKeySources[sources]:
+lemma Auto_ChainKeySources[sources,heuristic={state}]:
 " All p t #x.
         RevealChainKey(p, t) @ #x
     ==> ( (Ex t1 t2. t = hkdf(t1, t2) & t2 = 'chain_key')
@@ -477,11 +730,17 @@ rule PublicKeyRatchetNewReceiverWithSomeNewKemSS[color=#B4D9EF]:
   , !ChainKey(~id, %i %+ %1, $Me, chainKey)
   , !MessageKey(~id, %i %+ %1, $Me, msgKey) ]
 
-// Provable (manually). When solving for the first signature (following the
-// oracle), continue in case PublicKeyRatchetNewSenderSomeNewKemSS_case_3. Then,
-// when almost at the end, make sure to avoid the loop in the
-// SendSymmetricRatchet case.
-lemma ExecutabilityPublicKeyRatchetSomeNewKEMSS:
+lemma SymmetricSuccessor[reuse,heuristic={state}]:
+  "All a b c d e ck mk #t.
+       (SymmetricRatchet() @ #t & SessionSecrets(a,b,c,d,e,ck,mk) @ #t)
+   ==> (Ex prev. ck = hkdf(prev,'chain_key'))"
+
+lemma SessionProgress[reuse,heuristic={state}]:
+  "All id i me them #t.
+       SessionInfo(id,i,me,them) @ #t
+   ==> (i = %1 | (Ex %j #s. SessionInfo(id,%j,me,them) @ #s & i = %j %+ %1 & #s < #t))"
+
+lemma ExecutabilityPublicKeyRatchetSomeNewKEMSS[heuristic={witness}]:
   exists-trace
   "Ex id i s r rk m ad #t.
       PublicKeyRatchetNewReceiver(id, i, s, r, rk) @ #t
@@ -489,9 +748,7 @@ lemma ExecutabilityPublicKeyRatchetSomeNewKEMSS:
     & MessageReceived(id, i, s, r, m, ad) @ #t
     & (not Ex #x. SomeCompromise() @ #x)"
 
-// Provable (manually). Avoid the loop in the SendSymmetriccRatchet case at the
-// very end.
-lemma ExecutabilityPublicKeyRatchetNoNewKEMSS:
+lemma ExecutabilityPublicKeyRatchetNoNewKEMSS[heuristic={witness}]:
   exists-trace
   "Ex id i s r rk m ad #t.
       PublicKeyRatchetNewReceiver(id, i, s, r, rk) @ #t
@@ -499,27 +756,27 @@ lemma ExecutabilityPublicKeyRatchetNoNewKEMSS:
     & MessageReceived(id, i, s, r, m, ad) @ #t
     & (not Ex #x. SomeCompromise() @ #x)"
 
-lemma Auto_SessionStart[reuse,use_induction]:
+lemma Auto_SessionStart[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All id li me them theirIdPk a b c d e f g h i j k #t.
         ( SessionInfo(id, li, me, them) @ #t
         & KeysUsed(theirIdPk, a, b, c, d, e, f, g, h, i, j, k) @ #t)
     ==> (Ex #x. SessionStart(theirIdPk) @ #x
           & SessionInfo(id, %1, me, them) @ #x)"
 
-lemma Auto_SessionStartUnique[reuse]:
+lemma Auto_SessionStartUnique[reuse,heuristic={session},hide_lemma=ALL]:
   "All id a1 a2 b1 b2 #t1 #t2.
         ( SessionInfo(id, %1, a1, b1) @ #t1
         & SessionInfo(id, %1, a2, b2) @ #t2)
     ==> #t1 = #t2"
 
-lemma Auto_ECDHSkOrigin[reuse,use_induction]:
+lemma Auto_ECDHSkOrigin[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All id li me them myPk a b c d e f g h i j k #t.
         ( SessionInfo(id, li, me, them) @ #t
         & KeysUsed(a, myPk, b, c, d, e, f, g, h, i, j, k) @ #t)
     ==> ( (Ex #x. ECDHKeyGen(id, me, them, myPk) @ #x & (#x < #t | #x = #t))
         | (Ex #x. ECDHPreKeyGen(me, myPk) @ #x & #x < #t))"
 
-lemma Auto_RootKeyConnectionSend[reuse,use_induction]:
+lemma Auto_RootKeyConnectionSend[reuse,use_induction,heuristic={ratchet},hide_lemma=ALL]:
   "All id i me them m ad theirIdPk myPk theirPk maybeNewKemPk ecdhSS myKemPk maybeTheirKemPk kemSS encapPk rk ck mk #t.
         ( MessageSent(id, i, me, them, m, ad) @ #t
         & SymmetricRatchet() @ #t
@@ -531,7 +788,7 @@ lemma Auto_RootKeyConnectionSend[reuse,use_induction]:
           & #x < #t
           & i2 << i)"
 
-lemma Auto_RootKeyConnectionReceive[reuse,use_induction]:
+lemma Auto_RootKeyConnectionReceive[reuse,use_induction,heuristic={ratchet},hide_lemma=ALL]:
   "All id i me them m ad theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
         ( MessageReceived(id, i, them, me, m, ad) @ #t
         & SymmetricRatchet() @ #t
@@ -543,7 +800,7 @@ lemma Auto_RootKeyConnectionReceive[reuse,use_induction]:
           & #x < #t
           & i2 << i)"
 
-lemma Auto_RootKeyMonotonicity[reuse,use_induction]:
+lemma Auto_RootKeyMonotonicity[reuse,use_induction,heuristic={ordered},hide_lemma=ALL]:
   "All id li1 li2 me1 me2 them1 them2 a1 a2 b1 b2 c1 c2 d1 d2 e1 e2 f1 f2 g1 g2 h1 h2 i1 i2 rk1 rk2 j1 j2 k1 k2 #t1 #t2.
         ( SessionInfo(id, li1, me1, them1) @ #t1
         & KeysUsed(a1, b1, c1, d1, e1, f1, g1, h1, i1, rk1, j1, k1) @ #t1
@@ -552,14 +809,14 @@ lemma Auto_RootKeyMonotonicity[reuse,use_induction]:
         & #t1 < #t2)
     ==> (rk1 << rk2 | rk1 = rk2)"
 
-lemma Auto_ChainKeyMonotonicity[reuse,use_induction,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
-  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionReceive,
-  hide_lemma=Auto_RootKeyMonotonicity]:
+lemma Auto_ChainKeyMonotonicity[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All rkCK ck a b c d e f g h i j #t.
         (KeysUsed(a, b, c, d, e, f, g, h, i, prefix(rkCK), ck, j) @ #t)
     ==> (rkCK << ck)"
 
-lemma Auto_RootKeyConnectionInjectivity[reuse,use_induction,hide_lemma=Auto_RootKeyConnectionSend,
+lemma Auto_RootKeyConnectionInjectivity[reuse,heuristic={ordered},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
   hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_ChainKeyMonotonicity]:
   "All id i1 i2 me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk #t1 #t2.
         ( SessionInfo(id, i1, me, them) @ #t1
@@ -568,19 +825,81 @@ lemma Auto_RootKeyConnectionInjectivity[reuse,use_induction,hide_lemma=Auto_Root
         & PublicKeyRatchet(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk) @ #t2)
     ==> (#t1 = #t2)"
 
-lemma Auto_MkCkRelation[reuse,use_induction]:
+lemma Auto_MkCkRelation[reuse,heuristic={ordered},hide_lemma=ALL]:
   "All a1 b1 c1 d1 e1 f1 g1 h1 i1 j1 a2 b2 c2 d2 e2 f2 g2 h2 i2 j2 ck1 ck2 mk #t1 #t2.
         ( KeysUsed(a1, b1, c1, d1, e1, f1, g1, h1, i1, j1, ck1, mk) @ #t1
         & KeysUsed(a2, b2, c2, d2, e2, f2, g2, h2, i2, j2, ck2, mk) @ #t2)
     ==> ck1 = ck2"
 
-lemma Auto_CkRkRelation[reuse,use_induction]:
+lemma Auto_CkRkRelation[reuse,use_induction,heuristic={ordered},hide_lemma=ALL]:
   "All a1 b1 c1 d1 e1 f1 g1 h1 i1 j1 a2 b2 c2 d2 e2 f2 g2 h2 i2 j2 rk1 rk2 ck #t1 #t2.
         ( KeysUsed(a1, b1, c1, d1, e1, f1, g1, h1, i1, rk1, ck, j1) @ #t1
         & KeysUsed(a2, b2, c2, d2, e2, f2, g2, h2, i2, rk2, ck, j2) @ #t2)
     ==> rk1 = rk2"
 
-lemma ECDHSSCompromise[reuse]:
+lemma AuthMessage[reuse,heuristic={signed},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation]:
+  "All id i s r m ad rpk spk kem enc rk ck mk #t.
+       ( MessageReceived(id,i,s,r,m,ad) @ #t
+       & SessionSecrets(rpk,spk,kem,enc,rk,ck,mk) @ #t)
+   ==> ( (Ex id2 peer rk2 ck2 kem2 enc2 #u. MessageSent(id2,i,s,r,m,ad) @ #u
+        & SessionSecrets(spk,peer,kem2,enc2,rk2,ck2,mk) @ #u & #u < #t)
+       | (Ex #u. RevealIdentityKey(s) @ #u & #u < #t))"
+
+lemma SentKey[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
+  "All id i me them m ad pub b c d e f g #t.
+     ( MessageSent(id,i,me,them,m,ad) @ #t
+     & SessionSecrets(pub,b,c,d,e,f,g) @ #t)
+   ==> (Ex #j. ECDHKeyGen(id,me,them,pub) @ #j & (#j < #t | #t = #j))"
+
+lemma ReceivedPeer[reuse,heuristic={match},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation]:
+  "All id i s r m ad a pub b c d e f #t.
+     ( MessageReceived(id,i,s,r,m,ad) @ #t
+     & SessionSecrets(a,pub,b,c,d,e,f) @ #t)
+   ==> ( (Ex sid #j. ECDHKeyGen(sid,s,r,pub) @ #j & #j < #t)
+       | (Ex #j. ECDHPreKeyGen(s,pub) @ #j & #j < #t)
+       | (Ex #j. RevealIdentityKey(s) @ #j & #j < #t))"
+
+lemma SendPeer[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
+  "All id i me them m ad a b pub c d e f g h j k l #t.
+     ( MessageSent(id,i,me,them,m,ad) @ #t
+     & KeysUsed(a,b,pub,c,d,e,f,g,h,j,k,l) @ #t)
+   ==> ( (Ex #j. ECDHPreKeyGen(them,pub) @ #j & #j < #t)
+       | (Ex i2 u v w x y z msg ad2 #j. MessageReceived(id,i2,them,me,msg,ad2) @ #j
+            & SessionSecrets(u,pub,v,w,x,y,z) @ #j & #j < #t))"
+
+lemma PeerGuard[reuse,heuristic={match},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey]:
+  "All id i me them m ad a b pub c d e f g h j k l #t #u.
+     ( MessageSent(id,i,me,them,m,ad) @ #t
+     & KeysUsed(a,b,pub,c,d,e,f,g,h,j,k,l) @ #t & !KU(c) @ #u)
+   ==> ( (Ex #j. ECDHPreKeyGen(them,pub) @ #j & #j < #t)
+       | (Ex sid #j. ECDHKeyGen(sid,them,me,pub) @ #j & #j < #t)
+       | (Ex #j. RevealIdentityKey(them) @ #j & #j < #t))"
+
+lemma Local[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
+  "All id i me them m ad a pub b c d e f g h j k l #t.
+     ( MessageSent(id,i,me,them,m,ad) @ #t
+     & KeysUsed(a,pub,b,c,d,e,f,g,h,j,k,l) @ #t & not ECDHKeyGen(id,me,them,pub) @ #t)
+   ==> (Ex #j. ECDHKeyGen(id,me,them,pub) @ #j & #j < #t)"
+
+lemma ECDHSSCompromise[reuse,heuristic={shared},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer]:
   "All id i me them m ad theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t1 #t2.
         ( MessageSent(id, i, me, them, m, ad) @ #t1
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t1
@@ -591,8 +910,7 @@ lemma ECDHSSCompromise[reuse]:
         | (Ex #x. RevealIdentityKey(them) @ #x & #x < #t1)
         | (Ex #x. PQAttack() @ #x))"
 
-lemma Auto_MyKemKeyOrigin[reuse,use_induction,hide_lemma=ECDHSSCompromise,
-  hide_lemma=Auto_SessionStart,hide_lemma=Auto_ECDHSkOrigin]:
+lemma Auto_MyKemKeyOrigin[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
         ( SessionInfo(id, i, me, them) @ #t
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t
@@ -600,25 +918,27 @@ lemma Auto_MyKemKeyOrigin[reuse,use_induction,hide_lemma=ECDHSSCompromise,
     ==> ( (Ex #x. KemKeyGen(id, me, them, Just(myKemPk)) @ #x & #x < #t)
         | (Ex #x. KemPreKeyGen(me, myKemPk) @ #x & #x < #t))"
 
-lemma Auto_MaybeNewKemKeyOrigin[reuse,use_induction,hide_lemma=ECDHSSCompromise,
-  hide_lemma=Auto_SessionStart,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_MyKemKeyOrigin]:
+lemma Auto_MaybeNewKemKeyOrigin[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk newKemPk kemSS encapPk rk ck mk #t.
         ( SessionInfo(id, i, me, them) @ #t
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, Just(newKemPk), kemSS, encapPk, rk, ck, mk) @ #t
         & not NewKemPublicKey(id, me, them, Just(newKemPk)) @ #t)
     ==> (Ex #x. NewKemPublicKey(id, me, them, Just(newKemPk)) @ #x & #x < #t)"
 
-lemma Auto_TheirKemKeyOrigin[reuse,use_induction,hide_lemma=ECDHSSCompromise,
-  hide_lemma=Auto_SessionStart,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_MyKemKeyOrigin]:
+lemma Auto_TheirKemKeyOrigin[reuse,use_induction,heuristic={session},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,
+  hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk theirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
         ( SessionInfo(id, i, me, them) @ #t
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, Just(theirKemPk), maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t
         & not NewKemPublicKey(id, me, them, Just(theirKemPk)) @ #t)
     ==> (Ex #x. NewKemPublicKey(id, me, them, Just(theirKemPk)) @ #x & #x < #t)"
 
-lemma Auto_KemSSOrigin[reuse,use_induction,hide_lemma=ECDHSSCompromise,
-  hide_lemma=Auto_SessionStart,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_MyKemKeyOrigin,
-  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin]:
+lemma Auto_KemSSOrigin[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
         ( SessionInfo(id, i, me, them) @ #t
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t
@@ -627,8 +947,13 @@ lemma Auto_KemSSOrigin[reuse,use_induction,hide_lemma=ECDHSSCompromise,
     ==> ( (Ex #x. NewKemSS(id, me, them, kemSS, encapPk) @ #x & #x < #t)
         | (Ex #x. DecapKemSS(id, me, them, kemSS, encapPk) @ #x & #x < #t))"
 
-lemma Auto_KemKeyOriginEncap[reuse,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_SessionStart,
-  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_KemSSOrigin]:
+lemma Auto_KemKeyOriginEncap[reuse,heuristic={session},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,
+  hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_KemSSOrigin]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
         ( SessionInfo(id, i, me, them) @ #t
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t
@@ -636,8 +961,14 @@ lemma Auto_KemKeyOriginEncap[reuse,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_S
         & not NewKemPublicKey(id, me, them, Just(encapPk)) @ #t)
     ==> (Ex #x. NewKemPublicKey(id, me, them, Just(encapPk)) @ #x & #x < #t)"
 
-lemma Auto_KemKeyOriginDecap[reuse,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_SessionStart,
-  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_KemSSOrigin]:
+lemma Auto_KemKeyOriginDecap[reuse,heuristic={session},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,
+  hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,
+  hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
         ( SessionInfo(id, i, me, them) @ #t
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t
@@ -645,12 +976,58 @@ lemma Auto_KemKeyOriginDecap[reuse,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_S
     ==> ( (Ex #x. KemKeyGen(id, me, them, Just(encapPk)) @ #x & #x < #t)
         | (Ex #x. KemPreKeyGen(me, encapPk) @ #x & #x < #t))"
 
-// Provable (manually). One must instantiate the PublicKeyRatchet facts manually
-// in branches related to the session start and symmetric ratchet. In these
-// branches, first solve for a public key ratchet and then for the Session fact
-// in the premise of the new public key ratchet step.
-lemma RkFixesKEMSS[reuse,use_induction,hide_lemma=ECDHSSCompromise,
-  hide_lemma=Auto_SessionStart,hide_lemma=Auto_ECDHSkOrigin]:
+lemma PublicRatchetDerivation[reuse,heuristic={publicOrigin},hide_lemma=ALL]:
+  "All a b c ss e f g kem h rk #t.
+       PublicKeyRatchet(a,b,c,ss,e,f,g,kem,h,rk) @ #t
+   ==> ( (Ex prev dst.
+              rk = prefix(hkdf(hkdf(hkdf(ss, prev), kem), dst))
+            & not kem = '0')
+       | (Ex prev dst.
+              rk = prefix(hkdf(hkdf(hkdf(ss, prev), '0'), dst))
+            & (Ex u v w x y z l p q r #t0. KeysUsed(u,v,w,x,y,z,l,kem,p,prev,q,r) @ #t0
+            & #t0 < #t)))"
+
+lemma RootDerivation[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap]:
+  "All a b c ss e f g kem h rk i j #t.
+       KeysUsed(a,b,c,ss,e,f,g,kem,h,rk,i,j) @ #t
+   ==> ( (Ex prev dst.
+              rk = prefix(hkdf(hkdf(hkdf(ss, prev), kem), dst))
+            & not kem = '0')
+       | (Ex prev dst.
+              rk = prefix(hkdf(hkdf(hkdf(ss, prev), '0'), dst))
+            & (Ex u v w x y z l p q r #t0. KeysUsed(u,v,w,x,y,z,l,kem,p,prev,q,r) @ #t0
+            & #t0 < #t)))"
+
+lemma RootDeterminesKemSecret[reuse,use_induction,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,
+  hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation]:
+  "All rk kem1 kem2 a b c d e f g h i j u v w x y z l p q r #t1 #t2.
+        ( KeysUsed(a,b,c,d,e,f,g,kem1,h,rk,i,j) @ #t1
+        & KeysUsed(u,v,w,x,y,z,l,kem2,p,rk,q,r) @ #t2)
+    ==> kem1 = kem2"
+
+lemma RkFixesKEMSS[reuse,use_induction,hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,
+  hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation]:
   "All rk kemSS1 kemSS2 a1 b1 c1 d1 e1 f1 g1 h1 i1 j1 a2 b2 c2 d2 e2 f2 g2 h2 i2
     j2 id1 li1 me1 them1 id2 li2 me2 them2 #t1 #t2.
         ( SessionInfo(id1, li1, me1, them1) @ #t1
@@ -659,9 +1036,16 @@ lemma RkFixesKEMSS[reuse,use_induction,hide_lemma=ECDHSSCompromise,
         & KeysUsed(a2, b2, c2, d2, e2, f2, g2, kemSS2, h2, rk, i2, j2) @ #t2)
     ==> (kemSS1 = kemSS2)"
 
-lemma Auto_RkFixesEcdhSS[reuse,use_induction,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+lemma Auto_RkFixesEcdhSS[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
   hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
-  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=RkFixesKEMSS,hide_lemma=ECDHSSCompromise]:
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RkFixesKEMSS]:
   "All rk ecdhSS1 ecdhSS2 a1 b1 c1 d1 e1 f1 g1 h1 i1 j1 a2 b2 c2 d2 e2 f2 g2 h2 i2
     j2 id1 li1 me1 them1 id2 li2 me2 them2 #t1 #t2.
         ( SessionInfo(id1, li1, me1, them1) @ #t1
@@ -670,13 +1054,111 @@ lemma Auto_RkFixesEcdhSS[reuse,use_induction,hide_lemma=Auto_MyKemKeyOrigin,hide
         & KeysUsed(a2, b2, c2, ecdhSS2, d2, e2, f2, g2, h2, rk, i2, j2) @ #t2)
     ==> (ecdhSS1 = ecdhSS2)"
 
-// Provable (manually). Sometimes, the oracle does not pick out the right
-// signatures to solve for, and we cannot prioritize the application of the
-// lemma Auto_KemKeyOriginDecap as this can lead to infinite looping, i.e., must be
-// done manually. This is especially prevalent in branches where one must solve
-// for DecapKemSS.
-lemma KemSSCompromise[reuse,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_ECDHSkOrigin,
-  hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin]:
+lemma PublishedKey[reuse,heuristic={signed},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=SentKey,hide_lemma=ReceivedPeer,
+  hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,hide_lemma=ECDHSSCompromise,
+  hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,
+  hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,
+  hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS]:
+  "All id me them pk #t.
+    NewKemPublicKey(id,me,them,Just(pk)) @ #t
+    ==> ( (Ex #s. KemPreKeyGen(them,pk) @ #s & #s < #t)
+        | (Ex sid #s. KemKeyGen(sid,them,me,Just(pk)) @ #s & #s < #t)
+        | (Ex #s. RevealIdentityKey(them) @ #s & #s < #t))"
+
+lemma Decapped[reuse,heuristic={signed},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=SentKey,hide_lemma=ReceivedPeer,
+  hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,hide_lemma=ECDHSSCompromise,
+  hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,
+  hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,
+  hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey]:
+  "All id me them k pk #t.
+    DecapKemSS(id,me,them,k,pk) @ #t
+    ==> ( (Ex sid #s. NewKemSS(sid,them,me,k,pk) @ #s & #s < #t)
+        | (Ex #s. RevealIdentityKey(them) @ #s & #s < #t))"
+
+lemma Encapped[reuse,use_induction,heuristic={ordered},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginDecap,
+  hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped]:
+  "All id me them k pk #t.
+    NewKemSS(id,me,them,k,pk) @ #t
+    ==> (Ex #s. NewKemPublicKey(id,me,them,Just(pk)) @ #s & (#s < #t | #s = #t))"
+
+lemma DecapOrigin[reuse,use_induction,heuristic={ordered},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped]:
+  "All id me them k pk #t.
+    DecapKemSS(id,me,them,k,pk) @ #t
+    ==> ((Ex #s. KemPreKeyGen(me,pk) @ #s & #s < #t) | (Ex #s. KemKeyGen(id,me,them,Just(pk)) @ #s & #s < #t))"
+
+lemma KnownNew[reuse,heuristic={keys},hide_lemma=ALL]:
+  "All id me them key pk sid p #t #s #u.
+    (NewKemSS(id,me,them,key,pk) @ #t & KemKeyGen(sid,them,p,Just(pk)) @ #s & KU(key) @ #u)
+   ==> (Ex #x. RevealKemKey(them, pk) @ #x)"
+
+lemma KnownPre[reuse,heuristic={keys},hide_lemma=ALL]:
+  "All id me them key pk #t #s #u.
+    (NewKemSS(id,me,them,key,pk) @ #t & KemPreKeyGen(them,pk) @ #s & KU(key) @ #u)
+   ==> (Ex #x. RevealKemPreKey(them, pk) @ #x)"
+
+lemma Origin[reuse,heuristic={session},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre]:
+  "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t.
+        ( SessionInfo(id, i, me, them) @ #t
+        & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t
+ )
+    ==> ( (Ex #x. NewKemSS(id, me, them, kemSS, encapPk) @ #x & (#x < #t | #x = #t))
+        | (Ex #x. DecapKemSS(id, me, them, kemSS, encapPk) @ #x & (#x < #t | #x = #t)))"
+
+lemma KemSSCompromise[reuse,heuristic={match},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS]:
   "All id i me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t1 #t2.
         ( SessionInfo(id, i, me, them) @ #t1
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t1
@@ -687,10 +1169,58 @@ lemma KemSSCompromise[reuse,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_ECDHSkOr
         | (Ex #x. RevealKemPreKey(them, encapPk) @ #x)
         | (Ex #x. RevealIdentityKey(them) @ #x & #x < #t1))"
 
-// Provable (manually). Be careful in cases of the symmetric ratchet.
-lemma CkCompromise[reuse,use_induction,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_MyKemKeyOrigin,
-  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=KemKeyOrigin,
-  hide_lemma=Auto_KemSSOrigin,hide_lemma=ECDHSSCompromise]:
+lemma RootPeers[reuse,use_induction,heuristic={ordered},hide_lemma=ALL]:
+  "All id i me them a b c d e f g h j rk ck mk #t.
+       (SessionInfo(id,i,me,them) @ #t
+        & KeysUsed(a,b,c,d,e,f,g,h,j,rk,ck,mk) @ #t)
+   ==> ( (Ex x y seed. rk = prefix(hkdf(seed,<me,x,them,y>)))
+       | (Ex x y seed. rk = prefix(hkdf(seed,<them,x,me,y>))))"
+
+lemma DirectChain[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All x #t.
+     !KU(hkdf(x,'chain_key')) @ #t
+   ==> ( (Ex #u. !KU(x) @ #u & #u < #t)
+       | (Ex a #u. RevealChainKey(a,hkdf(x,'chain_key')) @ #u) )"
+
+lemma InitialChain[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All x #t.
+     !KU(suffix(x)) @ #t
+   ==> ( (Ex #u. !KU(x) @ #u)
+       | (Ex a #u. RevealChainKey(a,suffix(x)) @ #u) )"
+
+lemma ChainUse[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All actor ck #x.
+      RevealChainKey(actor,ck) @ #x
+   ==> (Ex id i peer a b c d e f g h j mk rk #t.
+          SessionInfo(id,i,actor,peer) @ #t
+        & KeysUsed(a,b,c,d,e,f,g,h,j,rk,ck,mk) @ #t
+        & #t < #x)"
+
+lemma PreviousChain[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All id i me them a b c d e f g h j root ck mk #t #u1.
+   (SessionInfo(id,i,me,them) @ #t
+   & KeysUsed(a,b,c,d,e,f,g,h,j,root,ck,mk) @ #t & !KU(ck) @ #u1)
+  ==> ((Ex seed. root=prefix(seed) & ck=suffix(seed))
+     | (Ex k x y z p q r s u v m prev #w.
+             SessionInfo(id,k,me,them) @ #w
+           & KeysUsed(x,y,z,p,q,r,s,u,v,root,prev,m) @ #w
+           & ck=hkdf(prev,'chain_key')
+           & #w < #t))"
+
+lemma CkCompromise[reuse,use_induction,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,
+  hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,hide_lemma=ECDHSSCompromise,
+  hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,
+  hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,
+  hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,
+  hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise]:
   "All id li me them theirIdPk myPk theirPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rk ck mk #t1 #t2.
         ( SessionInfo(id, li, me, them) @ #t1
         & KeysUsed(theirIdPk, myPk, theirPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, rk, ck, mk) @ #t1
@@ -701,15 +1231,213 @@ lemma CkCompromise[reuse,use_induction,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=A
             & (ckC << ck | ckC = ck))
         | (Ex rkCK #x. rk = prefix(rkCK) & !KU(rkCK) @ #x))"
 
-lemma Auto_RkFormat[reuse,use_induction]:
+lemma Auto_RkFormat[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All rk a b c d e f g h i k l #t.
         KeysUsed(a, b, c, d, e, f, g, h, i, rk, k, l) @ #t
     ==> Ex t. rk = prefix(t)"
 
-lemma Auto_RkSecretCompromiseECDH[reuse,hide_lemma=CkCompromise,hide_lemma=Auto_SessionStart,
-  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+lemma ChainOwner[reuse,heuristic={known},hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,
+  hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
   hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
-  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=KemSSCompromise,hide_lemma=ECDHSSCompromise]:
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat]:
+  "All actor root #x.
+      RevealChainKey(actor,suffix(root)) @ #x
+   ==> (Ex id i peer a b c d e f g h j mk #t.
+          SessionInfo(id,i,actor,peer) @ #t
+        & KeysUsed(a,b,c,d,e,f,g,h,j,prefix(root),suffix(root),mk) @ #t
+        & #t < #x)"
+
+lemma ContextLeak[reuse,heuristic={reasons},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,
+  hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat]:
+  "All agent x k #t.
+    RevealChainKey(agent,suffix(hkdf(x,k))) @ #t
+    ==> ((Ex a b c d y z. x=hkdf(hkdf(a,b),c) & k=<agent,d,y,z>) | (Ex a b c d y z. x=hkdf(hkdf(a,b),c) & k=<y,d,agent,z>))"
+
+lemma PublicInput[reuse,heuristic={publicInput},hide_lemma=ALL]:
+  "All a b c x y d e f g h j #t.
+    PublicKeyRatchet(a,b,c,hkdf(x,y),d,e,f,g,h,j) @ #t
+    ==> (Ex #s. !KU(hkdf(x,y)) @ #s)"
+
+lemma DerivedInput[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,
+  hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak]:
+  "All a b c x y d e f g h j k l #t.
+    KeysUsed(a,b,c,hkdf(x,y),d,e,f,g,h,j,k,l) @ #t
+    ==> (Ex #s. !KU(hkdf(x,y)) @ #s)"
+
+lemma PublicSeed[reuse,heuristic={reasons},hide_lemma=ALL]:
+  "All x b #t.
+    !KU(hkdf(x,prefix(b))) @ #t
+    ==> (Ex #s. !KU(x) @ #s)"
+
+lemma Mix[reuse,heuristic={known},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=RootPeers,
+  hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,
+  hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=ContextLeak,
+  hide_lemma=PublicInput,hide_lemma=DerivedInput]:
+  "All x k b #t.
+    !KU(hkdf(hkdf(x,prefix(b)),k)) @ #t
+    ==> ( (Ex #s. !KU(x) @ #s)
+        | (Ex a #w. RevealChainKey(a,suffix(hkdf(hkdf(x,prefix(b)),k))) @ #w))"
+
+lemma InitialSeed[reuse,heuristic={reasons},hide_lemma=ALL]:
+  "All x #t.
+    !KU(hkdf(x,'0')) @ #t
+    ==> (Ex #s. !KU(x) @ #s)"
+
+lemma Mix0[reuse,heuristic={known},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=RootPeers,
+  hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,
+  hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=ContextLeak,
+  hide_lemma=PublicInput,hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix]:
+  "All x k #t.
+    !KU(hkdf(hkdf(x,'0'),k)) @ #t
+    ==> ( (Ex #s. !KU(x) @ #s)
+        | (Ex a #w. RevealChainKey(a,suffix(hkdf(hkdf(x,'0'),k))) @ #w))"
+
+lemma KnownPrefix[reuse,heuristic={known},hide_lemma=ALL]:
+  "All x #t.
+    !KU(prefix(x)) @ #t
+    ==> ( (Ex #s. !KU(x) @ #s & #s < #t)
+        | (Ex a k #s. RevealRootKey(a,k,prefix(x)) @ #s))"
+
+lemma KnownContext[reuse,heuristic={reasons},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=RootPeers,
+  hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,
+  hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=ContextLeak,
+  hide_lemma=PublicInput,hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,
+  hide_lemma=Mix0]:
+  "All x a b #t.
+    !KU(hkdf(x,<a,b>)) @ #t
+    ==> ( (Ex #s. !KU(x) @ #s & #s < #t)
+        | (Ex agent #s. RevealChainKey(agent,suffix(hkdf(x,<a,b>))) @ #s & (Ex user kem #z. RevealRootKey(user,kem,prefix(hkdf(x,<a,b>))) @ #z)))"
+
+lemma PublicForm[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=RootPeers,
+  hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,
+  hide_lemma=CkCompromise,hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,
+  hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,
+  hide_lemma=KnownPrefix,hide_lemma=KnownContext]:
+  "All a b c ss d e f g h root #t.
+    PublicKeyRatchet(a,b,c,ss,d,e,f,g,h,root) @ #t
+    ==> (Ex k dst prev. root=prefix(hkdf(hkdf(hkdf(ss,prev),k),dst))
+       & (prev='0' | (Ex z. prev=prefix(z))))"
+
+lemma SeedForm[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,
+  hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext]:
+  "All a b c ss d e f g h root ck mk #t.
+    KeysUsed(a,b,c,ss,d,e,f,g,h,root,ck,mk) @ #t
+    ==> (Ex k dst prev. root=prefix(hkdf(hkdf(hkdf(ss,prev),k),dst))
+       & (prev='0' | (Ex z. prev=prefix(z))))"
+
+lemma Auto_RkSecretCompromiseECDH[reuse,heuristic={reasons},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,
+  hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,
+  hide_lemma=PublicInput,hide_lemma=PublicSeed,hide_lemma=InitialSeed,hide_lemma=KnownPrefix,
+  hide_lemma=PublicForm]:
   "All id li me them theirIdPk myEcdhPk theirEcdhPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rkCK ck mk #t1 #t2.
         ( SessionInfo(id, li, me, them) @ #t1
         & KeysUsed(theirIdPk, myEcdhPk, theirEcdhPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, prefix(rkCK), ck, mk) @ #t1
@@ -718,11 +1446,240 @@ lemma Auto_RkSecretCompromiseECDH[reuse,hide_lemma=CkCompromise,hide_lemma=Auto_
         | (Ex #x. RevealChainKey(them, suffix(rkCK)) @ #x)
         | (Ex #x. !KU(ecdhSS) @ #x))"
 
-lemma Expensive_Auto_RkSecretCompromiseKemSS[reuse,use_induction,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
-  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+lemma Introduced[reuse,heuristic={salt},hide_lemma=ALL]:
+  "All id me them k pk #t.
+     (DecapKemSS(id,me,them,k,pk) @ #t
+      & ( k='msg_key' | k='chain_key' | k='msg_key_ind' | (Ex x y. k=<x,y>)))
+    ==> (Ex #s. !KU(k) @ #s)"
+
+lemma SpecialSalt[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
   hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
-  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=Auto_RkFixesEcdhSS,
-  hide_lemma=CkCompromise,hide_lemma=Auto_RkSecretCompromiseECDH]:
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=RootPeers,
+  hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,
+  hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=ContextLeak,
+  hide_lemma=PublicInput,hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,
+  hide_lemma=Mix0,hide_lemma=KnownPrefix,hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,
+  hide_lemma=Auto_RkSecretCompromiseECDH]:
+  "All a b c d e f g k i x y #t.
+     (PublicKeyRatchet(a,b,c,d,e,f,g,k,i,prefix(hkdf(hkdf(hkdf(d,x),k),y))) @ #t
+      & ( k='msg_key' | k='chain_key' | k='msg_key_ind' | (Ex x y. k=<x,y>)))
+    ==> (Ex #s. !KU(k) @ #s)"
+
+lemma OnlySalt[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,
+  hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,
+  hide_lemma=Introduced]:
+  "All a b c d e f g k i x y l m #t.
+     (KeysUsed(a,b,c,d,e,f,g,k,i,prefix(hkdf(hkdf(hkdf(d,x),k),y)),l,m) @ #t
+      & ( k='msg_key' | k='chain_key' | k='msg_key_ind' | (Ex x y. k=<x,y>)))
+    ==> (Ex #s. !KU(k) @ #s)"
+
+lemma PublicRound[reuse,heuristic={publicOrigin},hide_lemma=ALL]:
+  "All id i me them a b c ss d e f k h root #t.
+   (SessionInfo(id,i,me,them) @ #t & PublicKeyRatchet(a,b,c,ss,d,e,f,k,h,root) @ #t)
+   ==> ( (Ex prev dst. root=prefix(hkdf(hkdf(hkdf(ss,prev),k),dst)) & not k='0')
+       | (Ex prev dst. root=prefix(hkdf(hkdf(hkdf(ss,prev),'0'),dst))
+            & (Ex j u v w x y z l p q r #t0.
+                SessionInfo(id,j,me,them) @ #t0 & KeysUsed(u,v,w,x,y,z,l,k,p,prev,q,r) @ #t0 & #t0 < #t)))"
+
+lemma Round[reuse,heuristic={publicOrigin},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,
+  hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,
+  hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=OnlySalt]:
+  "All id i me them a b c ss d e f k h root ck mk #t.
+   (SessionInfo(id,i,me,them) @ #t & KeysUsed(a,b,c,ss,d,e,f,k,h,root,ck,mk) @ #t)
+   ==> ( (Ex prev dst. root=prefix(hkdf(hkdf(hkdf(ss,prev),k),dst)) & not k='0')
+       | (Ex prev dst. root=prefix(hkdf(hkdf(hkdf(ss,prev),'0'),dst))
+            & (Ex j u v w x y z l p q r #t0.
+                SessionInfo(id,j,me,them) @ #t0 & KeysUsed(u,v,w,x,y,z,l,k,p,prev,q,r) @ #t0 & #t0 < #t)))"
+
+lemma RootOwner[reuse,heuristic={known},hide_lemma=ALL]:
+  "All actor kem root #x.
+      RevealRootKey(actor,kem,prefix(root)) @ #x
+   ==> (Ex id i peer a b c d e f g j ck mk #t.
+          SessionInfo(id,i,actor,peer) @ #t
+        & KeysUsed(a,b,c,d,e,f,g,kem,j,prefix(root),ck,mk) @ #t
+        & #t < #x)"
+
+lemma SharedRoot[reuse,heuristic={reasons},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RkFixesKEMSS,
+  hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,
+  hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,
+  hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,
+  hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,
+  hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,hide_lemma=KnownContext,
+  hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Introduced,
+  hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round]:
+  "All id i me them a b c d e f g k j root ck mk actor secret #t #x.
+        ( SessionInfo(id,i,me,them) @ #t
+        & KeysUsed(a,b,c,d,e,f,g,k,j,prefix(root),ck,mk) @ #t
+        & RevealRootKey(actor,secret,prefix(root)) @ #x)
+     ==> ((actor=me | actor=them) & secret=k)"
+
+lemma ContextOwner[reuse,heuristic={reasons},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=DirectChain,
+  hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,
+  hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Introduced,
+  hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,hide_lemma=RootOwner]:
+  "All id i me them a b c d e f g k j seed u v ck mk #t #x.
+        ( SessionInfo(id,i,me,them) @ #t
+        & KeysUsed(a,b,c,d,e,f,g,k,j,prefix(hkdf(seed,<u,v>)),ck,mk) @ #t
+        & !KU(hkdf(seed,<u,v>)) @ #x)
+     ==> ( (Ex #y. !KU(seed) @ #y & #y < #x)
+         | (( (Ex #y. RevealChainKey(me,suffix(hkdf(seed,<u,v>))) @ #y)
+            | (Ex #y. RevealChainKey(them,suffix(hkdf(seed,<u,v>))) @ #y))
+          & ( (Ex #y. RevealRootKey(me,k,prefix(hkdf(seed,<u,v>))) @ #y)
+            | (Ex #y. RevealRootKey(them,k,prefix(hkdf(seed,<u,v>))) @ #y))))"
+
+lemma PreviousInput[reuse,heuristic={known},hide_lemma=ALL]:
+  "All x a #t.
+    !KU(hkdf(hkdf(x,prefix(a)),'0')) @ #t
+    ==> (Ex #s. !KU(prefix(a)) @ #s & #s < #t)"
+
+lemma KnownSalt[reuse,heuristic={known},hide_lemma=ALL]:
+  "All x y k #t.
+    !KU(hkdf(hkdf(x,y),k)) @ #t
+    ==> ( (Ex #s. !KU(k) @ #s)
+        | k='msg_key' | k='chain_key' | k='msg_key_ind'
+        | (Ex a b. k=<a,b>))"
+
+lemma EarlierInput[reuse,heuristic={reasons},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
+  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
+  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,
+  hide_lemma=RootDeterminesKemSecret,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
+  hide_lemma=PublishedKey,hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,
+  hide_lemma=KnownPre,hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=DirectChain,
+  hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,
+  hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=PublicRound,hide_lemma=RootOwner,
+  hide_lemma=SharedRoot]:
+  "All id i me them a b c ss d e f k h root ck mk #t #x.
+   (SessionInfo(id,i,me,them) @ #t & KeysUsed(a,b,c,ss,d,e,f,k,h,prefix(root),ck,mk) @ #t
+    & !KU(root) @ #x)
+   ==> ( (Ex #y. !KU(k) @ #y)
+       | (Ex prev j u v w x y z l p q r #t0 #w.
+                SessionInfo(id,j,me,them) @ #t0 & KeysUsed(u,v,w,x,y,z,l,k,p,prefix(prev),q,r) @ #t0 & #t0 < #t
+                & !KU(prefix(prev)) @ #w & #w < #x & prefix(prev) << prefix(root))
+       | (( (Ex #y. RevealChainKey(me,suffix(root)) @ #y)
+          | (Ex #y. RevealChainKey(them,suffix(root)) @ #y))
+          & ( (Ex #y. RevealRootKey(me,k,prefix(root)) @ #y)
+            | (Ex #y. RevealRootKey(them,k,prefix(root)) @ #y))))"
+
+lemma PrefixOrigin[reuse,use_induction,heuristic={reasons},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownContext,
+  hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Introduced,
+  hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,hide_lemma=RootOwner,
+  hide_lemma=ContextOwner,hide_lemma=PreviousInput,hide_lemma=KnownSalt]:
+  "All id i me them a b c ss d e f k h root ck mk #t #x.
+   (SessionInfo(id,i,me,them) @ #t & KeysUsed(a,b,c,ss,d,e,f,k,h,prefix(root),ck,mk) @ #t
+    & !KU(prefix(root)) @ #x)
+   ==> ( (Ex #y. !KU(k) @ #y)
+       | (Ex r #y. RevealRootKey(me,k,r) @ #y & (r << prefix(root) | r = prefix(root)))
+       | (Ex r #y. RevealRootKey(them,k,r) @ #y & (r << prefix(root) | r = prefix(root))))"
+
+lemma Expensive_Auto_RkSecretCompromiseKemSS[reuse,use_induction,heuristic={reasons},
+  hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,
+  hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,
+  hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,
+  hide_lemma=RootOwner,hide_lemma=SharedRoot,hide_lemma=ContextOwner,hide_lemma=PreviousInput,
+  hide_lemma=KnownSalt]:
   "All id li me them theirIdPk myEcdhPk theirEcdhPk ecdhSS myKemPk maybeTheirKemPk maybeNewKemPk kemSS encapPk rkCK ck mk #t1 #t2.
         ( SessionInfo(id, li, me, them) @ #t1
         & KeysUsed(theirIdPk, myEcdhPk, theirEcdhPk, ecdhSS, myKemPk, maybeTheirKemPk, maybeNewKemPk, kemSS, encapPk, prefix(rkCK), ck, mk) @ #t1
@@ -752,18 +1709,51 @@ lemma Expensive_Auto_RkSecretCompromiseKemSS[reuse,use_induction,hide_lemma=Auto
 // NOTE: This lemma is very close the Auto_ChainKeyMonotonicity, but I need this form
 // for Auto_MkCompromise. I decided to add it here instead of changing the
 // original one so that I don't need to reprove everything above.
-lemma Auto_ChainKeyMonotonicity2[reuse,use_induction,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
-  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionReceive,
-  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=ECDHSSCompromise]:
+lemma Auto_ChainKeyMonotonicity2[reuse,use_induction,heuristic={session},hide_lemma=ALL]:
   "All rkCK ck a b c d e f g h i j #t.
         (KeysUsed(a, b, c, d, e, f, g, h, i, prefix(rkCK), ck, j) @ #t)
     ==> (suffix(rkCK) << ck | suffix(rkCK) = ck)"
 
-lemma Auto_MkCompromise[reuse,use_induction,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
-  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
-  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
-  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=KemSSCompromise,
-  hide_lemma=CkCompromise,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS]:
+lemma MessageKeyOwner[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All actor mk #x.
+       RevealMessageKey(actor, mk) @ #x
+   ==> Ex id i peer a b c d e f g h j rk ck #t.
+           SessionInfo(id,i,actor,peer) @ #t
+         & KeysUsed(a,b,c,d,e,f,g,h,j,rk,ck,mk) @ #t
+         & #t < #x"
+
+lemma MessageKeyOrigin[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All ck #x.
+       !KU(hkdf(ck,'msg_key')) @ #x
+   ==> ( (Ex #t. !KU(ck) @ #t)
+       | (Ex actor #t. RevealMessageKey(actor,hkdf(ck,'msg_key')) @ #t))"
+
+lemma SessionKeyUse[reuse,heuristic={state},hide_lemma=ALL]:
+  "All a b c d e f mk #t.
+     SessionSecrets(a,b,c,d,e,f,mk) @ #t
+    ==> (Ex p q r s u. KeysUsed(p,a,b,q,r,s,u,c,d,e,f,mk) @ #t & mk = hkdf(f,'msg_key'))"
+
+lemma Auto_MkCompromise[reuse,heuristic={match},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,
+  hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,
+  hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,
+  hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,hide_lemma=KnownContext,
+  hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Introduced,
+  hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,hide_lemma=RootOwner,
+  hide_lemma=SharedRoot,hide_lemma=ContextOwner,hide_lemma=PreviousInput,hide_lemma=KnownSalt,
+  hide_lemma=EarlierInput,hide_lemma=PrefixOrigin,hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS,
+  hide_lemma=Auto_ChainKeyMonotonicity2]:
   "All id sentI me them myEcdhPk theirEcdhPk kemSS encapPk rk chainKey msgKey #t1 #t2.
         ( SessionInfo(id, sentI, me, them) @ #t1
         & SessionSecrets(myEcdhPk, theirEcdhPk, kemSS, encapPk, rk, chainKey, msgKey) @ #t1
@@ -772,10 +1762,37 @@ lemma Auto_MkCompromise[reuse,use_induction,hide_lemma=Auto_SessionStart,hide_le
         | (Ex #x. RevealMessageKey(me, msgKey) @ #x)
         | (Ex #x. RevealMessageKey(them, msgKey) @ #x))"
 
-lemma Auto_Secrecy[hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
-  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_MyKemKeyOrigin,
-  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
-  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap]:
+lemma Delivery[reuse,heuristic={clear},hide_lemma=ALL]:
+  "All id i me them msg ad a b c d e f k #t #u.
+  (MessageSent(id,i,me,them,msg,ad) @ #t
+    & SessionSecrets(a,b,c,d,e,f,k) @ #t & K(msg) @ #u)
+   ==> (Ex #x. !KU(k) @ #x)"
+
+lemma SendInfo[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All id i me them msg ad #t.
+  MessageSent(id,i,me,them,msg,ad) @ #t
+   ==> SessionInfo(id,i,me,them) @ #t"
+
+lemma Auto_Secrecy[heuristic={match},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
+  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,
+  hide_lemma=Auto_RootKeyMonotonicity,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,
+  hide_lemma=AuthMessage,hide_lemma=SentKey,hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,
+  hide_lemma=Local,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,hide_lemma=ChainUse,
+  hide_lemma=PreviousChain,hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=ContextLeak,
+  hide_lemma=PublicInput,hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,
+  hide_lemma=Mix0,hide_lemma=KnownPrefix,hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,
+  hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,
+  hide_lemma=RootOwner,hide_lemma=SharedRoot,hide_lemma=ContextOwner,hide_lemma=PreviousInput,
+  hide_lemma=KnownSalt,hide_lemma=EarlierInput,hide_lemma=PrefixOrigin,hide_lemma=MessageKeyOwner,
+  hide_lemma=MessageKeyOrigin]:
   "All id sentI me them msg ad myEcdhPk theirEcdhPk kemSS encapPk rk chainKey msgKey #t.
           // Whenever a message is sent...
         ( MessageSent(id, sentI, me, them, msg, ad) @ #t
@@ -811,26 +1828,115 @@ lemma Auto_Secrecy[hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUniq
 
 /* AUTHENTICATION BELOW */
 
-lemma Auto_NoninjectiveAgreement[hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,
-  hide_lemma=Auto_RootKeyConnectionSend,hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
-  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=Auto_MkCkRelation,
-  hide_lemma=Auto_CkRkRelation,hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,
-  hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,
-  hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=KemSSCompromise,
-  hide_lemma=CkCompromise,hide_lemma=Auto_Secrecy,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
-  hide_lemma=Auto_RkFormat,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS,
-  hide_lemma=Auto_ChainKeyMonotonicity2,hide_lemma=Auto_MkCompromise]:
+lemma Auto_NoninjectiveAgreement[heuristic={signed},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_RootKeyMonotonicity,
+  hide_lemma=Auto_ChainKeyMonotonicity,hide_lemma=Auto_RootKeyConnectionInjectivity,
+  hide_lemma=Auto_MkCkRelation,hide_lemma=Auto_CkRkRelation,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RootDeterminesKemSecret,
+  hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,
+  hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,
+  hide_lemma=RootOwner,hide_lemma=SharedRoot,hide_lemma=ContextOwner,hide_lemma=PreviousInput,
+  hide_lemma=KnownSalt,hide_lemma=EarlierInput,hide_lemma=PrefixOrigin,
+  hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS,hide_lemma=Auto_ChainKeyMonotonicity2,
+  hide_lemma=MessageKeyOwner,hide_lemma=MessageKeyOrigin,hide_lemma=SessionKeyUse,
+  hide_lemma=Auto_MkCompromise,hide_lemma=Delivery,hide_lemma=SendInfo]:
   "All id i s r m ad #t.
         MessageReceived(id, i, s, r, m, ad) @ #t
     ==>   (Ex id_ #x. MessageSent(id_, i, s, r, m, ad) @ #x & #x < #t)
         | (Ex #x. RevealIdentityKey(s) @ #x & #x < #t)"
 
-lemma Auto_InjectiveMessageReceived[hide_lemma=ECDHSSCompromise,
+lemma SingleSend[reuse,heuristic={match},hide_lemma=ALL]:
+  "All a b c d x y z w m ad ad2 #t #u.
+       (MessageSent(a,b,c,d,m,ad) @ #t & MessageSent(x,y,z,w,m,ad2) @ #u)
+    ==> (#t = #u & a = x & b = y & c = z & d = w)"
+
+lemma SecretFields[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All a b c d e f g aa bb cc dd ee ff gg #t.
+     (SessionSecrets(a,b,c,d,e,f,g) @ #t & SessionSecrets(aa,bb,cc,dd,ee,ff,gg) @ #t)
+   ==> (a = aa & b = bb & g = gg)"
+
+lemma SameOrigin[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All id1 id2 a b c d key #i #j.
+    (ECDHKeyGen(id1,a,b,key) @ #i & ECDHKeyGen(id2,c,d,key) @ #j)
+    ==> id1 = id2"
+
+lemma SessionOrder[reuse,use_induction,heuristic={ordered},hide_lemma=ALL]:
+  "All id i j a b c d #t1 #t2.
+      (SessionInfo(id,i,a,b) @ #t1 & SessionInfo(id,j,c,d) @ #t2 & #t1 < #t2)
+    ==> i << j"
+
+lemma KeySession[reuse,heuristic={match},hide_lemma=SymmetricSuccessor,hide_lemma=SessionProgress,
+  hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=AuthMessage,hide_lemma=SentKey,
+  hide_lemma=ReceivedPeer,hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,
+  hide_lemma=ECDHSSCompromise,hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,
+  hide_lemma=Auto_TheirKemKeyOrigin,hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,
+  hide_lemma=Auto_KemKeyOriginDecap,hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RkFixesKEMSS,hide_lemma=PublishedKey,
+  hide_lemma=Decapped,hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,
+  hide_lemma=Origin,hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,
+  hide_lemma=InitialChain,hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,
+  hide_lemma=Auto_RkFormat,hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,
+  hide_lemma=DerivedInput,hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,
+  hide_lemma=KnownPrefix,hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,
+  hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=OnlySalt,
+  hide_lemma=PublicRound,hide_lemma=Round,hide_lemma=RootOwner,hide_lemma=SharedRoot,hide_lemma=ContextOwner,
+  hide_lemma=PreviousInput,hide_lemma=KnownSalt,hide_lemma=EarlierInput,hide_lemma=PrefixOrigin,
+  hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS,hide_lemma=Auto_ChainKeyMonotonicity2,
+  hide_lemma=MessageKeyOwner,hide_lemma=MessageKeyOrigin,hide_lemma=Auto_MkCompromise,hide_lemma=Delivery,
+  hide_lemma=SendInfo]:
+  "All id1 id2 i a b c d e f g j k l p cc dd ee ff #t1 #t2.
+    (SessionInfo(id1,i,a,b) @ #t1
+    & SessionSecrets(c,d,e,f,g,cc,dd) @ #t1
+    & SessionInfo(id2,i,a,b) @ #t2
+    & SessionSecrets(c,j,k,l,p,ee,ff) @ #t2)
+   ==> ( (#t1 = #t2) | (Ex #x. ECDHPreKeyGen(a,c) @ #x))"
+
+lemma ReceiveInfo[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All id i s r m ad #t.
+    MessageReceived(id,i,s,r,m,ad) @ #t
+    ==> SessionInfo(id,i,r,s) @ #t"
+
+lemma SharedKey[reuse,heuristic={ordered},hide_lemma=ALL]:
+  "All a1 a2 d1 d2 e1 e2 f1 f2 g1 g2 h1 h2 i1 i2 j1 j2 k1 k2 theirs ecdh own1 own2 h j k l m n #u #t1 #t2.
+      (SessionSecrets(theirs,h,j,k,l,m,n) @ #u & KeysUsed(a1,own1,theirs,ecdh,d1,e1,f1,g1,h1,i1,j1,k1) @ #t1 &
+       KeysUsed(a2,own2,theirs,ecdh,d2,e2,f2,g2,h2,i2,j2,k2) @ #t2)
+  ==> own1 = own2"
+
+lemma Auto_InjectiveMessageReceived[heuristic={match},hide_lemma=SymmetricSuccessor,
+  hide_lemma=SessionProgress,hide_lemma=Auto_SessionStart,hide_lemma=Auto_SessionStartUnique,
+  hide_lemma=Auto_ECDHSkOrigin,hide_lemma=Auto_RootKeyConnectionSend,
+  hide_lemma=Auto_RootKeyConnectionReceive,hide_lemma=Auto_ChainKeyMonotonicity,
+  hide_lemma=Auto_RootKeyConnectionInjectivity,hide_lemma=SentKey,hide_lemma=ReceivedPeer,
+  hide_lemma=SendPeer,hide_lemma=PeerGuard,hide_lemma=Local,hide_lemma=ECDHSSCompromise,
   hide_lemma=Auto_MyKemKeyOrigin,hide_lemma=Auto_MaybeNewKemKeyOrigin,hide_lemma=Auto_TheirKemKeyOrigin,
   hide_lemma=Auto_KemSSOrigin,hide_lemma=Auto_KemKeyOriginEncap,hide_lemma=Auto_KemKeyOriginDecap,
-  hide_lemma=KemSSCompromise,hide_lemma=CkCompromise,hide_lemma=Auto_Secrecy,hide_lemma=RkFixesKEMSS,hide_lemma=Auto_RkFixesEcdhSS,
-  hide_lemma=Auto_RkFormat,hide_lemma=Auto_RkSecretCompromiseECDH,hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS,
-  hide_lemma=Auto_ChainKeyMonotonicity2,hide_lemma=Auto_MkCompromise]:
+  hide_lemma=PublicRatchetDerivation,
+  hide_lemma=RootDerivation,hide_lemma=RkFixesKEMSS,hide_lemma=PublishedKey,hide_lemma=Decapped,
+  hide_lemma=Encapped,hide_lemma=DecapOrigin,hide_lemma=KnownNew,hide_lemma=KnownPre,hide_lemma=Origin,
+  hide_lemma=KemSSCompromise,hide_lemma=RootPeers,hide_lemma=DirectChain,hide_lemma=InitialChain,
+  hide_lemma=ChainUse,hide_lemma=PreviousChain,hide_lemma=CkCompromise,hide_lemma=Auto_RkFormat,
+  hide_lemma=ChainOwner,hide_lemma=ContextLeak,hide_lemma=PublicInput,hide_lemma=DerivedInput,
+  hide_lemma=PublicSeed,hide_lemma=Mix,hide_lemma=InitialSeed,hide_lemma=Mix0,hide_lemma=KnownPrefix,
+  hide_lemma=KnownContext,hide_lemma=PublicForm,hide_lemma=SeedForm,hide_lemma=Auto_RkSecretCompromiseECDH,
+  hide_lemma=Introduced,hide_lemma=SpecialSalt,hide_lemma=OnlySalt,hide_lemma=PublicRound,hide_lemma=Round,
+  hide_lemma=RootOwner,hide_lemma=SharedRoot,hide_lemma=ContextOwner,hide_lemma=PreviousInput,
+  hide_lemma=KnownSalt,hide_lemma=EarlierInput,hide_lemma=PrefixOrigin,
+  hide_lemma=Expensive_Auto_RkSecretCompromiseKemSS,hide_lemma=Auto_ChainKeyMonotonicity2,
+  hide_lemma=MessageKeyOwner,hide_lemma=MessageKeyOrigin,hide_lemma=Auto_MkCompromise,hide_lemma=Delivery,
+  hide_lemma=SendInfo]:
   "All id1 id2 i1 i2 s1 s2 r1 r2 m ad rEcdhPk1 sEcdhPk1 kemSS1 encapPk1 rk1 chainKey1
       msgKey1 rEcdhPk2 sEcdhPk2 kemSS2 encapPk2 rk2 chainKey2 msgKey2 #t1 #t2.
         ( MessageReceived(id1, i1, s1, r1, m, ad) @ #t1
